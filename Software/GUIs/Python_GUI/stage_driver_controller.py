@@ -5,6 +5,9 @@ actions on the low-level PicoStage class. It also routes logging
 messages to the panel's communication area.
 """
 
+# SPDX-FileCopyrightText: 2026 Martin Fischer
+# SPDX-License-Identifier: GPL-3.0-only
+
 from stage_driver_view import Panel
 from picostage import PicoStage
 import logging

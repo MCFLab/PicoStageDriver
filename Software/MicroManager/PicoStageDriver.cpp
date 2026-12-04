@@ -1,4 +1,6 @@
 // PicoStageDriver.cpp: A minimal device adapter
+// SPDX-FileCopyrightText: 2026 Martin Fischer
+// SPDX-License-Identifier: GPL-3.0-only
 
 #include "PicoStageDriver.h"
 
@@ -170,7 +172,7 @@ MM::DeviceDetectionStatus CPicoHub::DetectDevice(void)
       {
          *its = (char)tolower(*its);
       }
-      // ensure we’ve been provided with a valid serial port device name
+      // ensure weï¿½ve been provided with a valid serial port device name
       if (0 < portLowerCase.length() && 0 != portLowerCase.compare("undefined") && 0 != portLowerCase.compare("unknown"))
       {
          result = MM::CanNotCommunicate;

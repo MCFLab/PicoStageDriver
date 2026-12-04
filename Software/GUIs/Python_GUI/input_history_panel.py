@@ -4,6 +4,8 @@ This widget is used for entering free-form commands/text. It keeps a
 simple in-memory history list and exposes a callback `on_submit` which
 is invoked with the submitted text when the user presses Return.
 """
+# SPDX-FileCopyrightText: 2026 Martin Fischer
+# SPDX-License-Identifier: GPL-3.0-only
 
 import tkinter as tk
 from tkinter import ttk

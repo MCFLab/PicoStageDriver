@@ -1,4 +1,7 @@
 
+// SPDX-FileCopyrightText: 2026 Martin Fischer
+// SPDX-License-Identifier: GPL-3.0-only
+
 #define MAX_NUM_MOTORS                      4 // maximum number of motors (at most 4)
 #define COMMON_ADC_RESOLUTION               10 // bit depth of the ADC (Joystick and SensAdjust)
 #define ADC_AVERAGING_BASE                  6 // average 2^6=64 samples, ADC_RES + BASE must be <= 16

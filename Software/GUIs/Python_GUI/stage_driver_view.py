@@ -6,6 +6,9 @@ Panel wires button events into callback names using `bind_button` to
 keep the View and Controller loosely coupled.
 """
 
+# SPDX-FileCopyrightText: 2026 Martin Fischer
+# SPDX-License-Identifier: GPL-3.0-only
+
 import tkinter as tk
 from tkinter import ttk
 from input_history_panel import InputHistoryPanel

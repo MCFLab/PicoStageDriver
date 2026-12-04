@@ -1,5 +1,3 @@
-
-
 // *****************************************************************************************
 //
 // Interface functions for the Pico Stage Driver - provides high-level control over
@@ -7,6 +5,9 @@
 // motor commands, and configuration file I/O with JSON format.
 //
 // *****************************************************************************************
+
+// SPDX-FileCopyrightText: 2026 Martin Fischer
+// SPDX-License-Identifier: GPL-3.0-only
 
 #include <ansi_c.h>
 #include <visa.h>

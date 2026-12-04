@@ -4,6 +4,9 @@ This module creates the top-level Panel and Controller and starts the
 Tk mainloop via Controller.run().
 """
 
+# SPDX-FileCopyrightText: 2026 Martin Fischer
+# SPDX-License-Identifier: GPL-3.0-only
+
 from stage_driver_controller import Controller
 from stage_driver_view import Panel
 

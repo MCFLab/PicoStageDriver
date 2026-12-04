@@ -6,6 +6,9 @@ temperature. It optionally polls a provided ``on_update`` callable at a
 period defined by ``interval``.
 """
 
+# SPDX-FileCopyrightText: 2026 Martin Fischer
+# SPDX-License-Identifier: GPL-3.0-only
+
 import tkinter as tk
 from panel_controls import NumDisplay
 

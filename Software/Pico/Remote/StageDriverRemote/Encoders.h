@@ -1,9 +1,11 @@
-#ifndef ENCODERS_H
-#define ENCODERS_H
+// SPDX-FileCopyrightText: 2026 Martin Fischer
+// SPDX-License-Identifier: GPL-3.0-only
 
 #include <Arduino.h>
 #include "Common.h"
 
+#ifndef ENCODERS_H
+#define ENCODERS_H
 
 /**
  * @class Encoders

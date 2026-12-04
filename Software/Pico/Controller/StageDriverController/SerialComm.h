@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Martin Fischer
+// SPDX-License-Identifier: GPL-3.0-only
+
 #ifndef SERIALCOMM_H
 #define SERIALCOMM_H
 

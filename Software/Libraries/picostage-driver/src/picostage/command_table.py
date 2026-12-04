@@ -7,6 +7,9 @@ more descriptive names used by the rest of the codebase.
 The mapping is intentionally simple and static.
 """
 
+# SPDX-FileCopyrightText: 2026 Martin Fischer
+# SPDX-License-Identifier: GPL-3.0-only
+
 table = {
     "MP_CSCA": "CurrScaler",
     "MP_CRAN": "CurrRange",

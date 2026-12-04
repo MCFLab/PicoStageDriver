@@ -11,6 +11,9 @@ Widgets:
 - ParamPanel: a horizontal panel of NumDisplay controls
 """
 
+# SPDX-FileCopyrightText: 2026 Martin Fischer
+# SPDX-License-Identifier: GPL-3.0-only
+
 import tkinter as tk
 from tkinter import ttk
 

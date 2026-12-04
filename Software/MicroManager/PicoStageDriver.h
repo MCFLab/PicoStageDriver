@@ -1,6 +1,8 @@
-#pragma once
-
 // PicoStageDriver.h: A header file for a minimal device adapter
+// SPDX-FileCopyrightText: 2026 Martin Fischer
+// SPDX-License-Identifier: GPL-3.0-only
+
+#pragma once
 
 #include "MMDevice.h"
 #include "DeviceBase.h"

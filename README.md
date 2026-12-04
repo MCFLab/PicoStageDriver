@@ -16,7 +16,21 @@ The [Mechanical Drawings](MechanicalDrawings/README.md) and [Software](Software/
 
 We welcome your contributions with [pull-requests](https://github.com/MCFLab/PicoStageDriver/pulls) and [issues suggesting further improvement](https://github.com/MCFLab/PicoStageDriver/issues)!
 
-## License
+## Licensing
 
-This work is licensed under the
-[GNU General Public License Version 3](https://www.gnu.org/licenses/gpl-3.0.en.html).
+PicoStageDriver uses different licenses for its hardware designs, software,
+and third-party files.
+
+| Files | License |
+| --- | --- |
+| Project-owned files in `MechanicalDrawings/`, plus `Assembly.md`, `Calibration.md`, and `BOM.md` | [CERN Open Hardware Licence Version 2 – Weakly Reciprocal (CERN-OHL-W-2.0)](LICENSES/CERN-OHL-W-2.0.txt) |
+| Project-authored source files in `Software/` | [GNU General Public License v3.0 only (GPL-3.0-only)](LICENSES/GPL-3.0-only.txt), as indicated in the source files or in [`REUSE.toml`](REUSE.toml) |
+| `README.md` and project-owned files in `media/` | [GNU General Public License v3.0 only (GPL-3.0-only)](LICENSES/GPL-3.0-only.txt) |
+| `Software/Pico/Controller/StageDriverController/TMC5240.h`, `Software/Pico/Controller/StageDriverController/TMC5240.c`, and `Software/Pico/Controller/StageDriverController/TMC5240_HW_Abstraction.h` — TRINAMIC / Analog Devices TMC driver files | [MIT](Software/TMC.LICENSE) |
+| `Software/Pico/Remote/StageDriverRemote/quadrature_encoder.pio` — third-party Raspberry Pi file | [BSD-3-Clause](LICENSES/BSD-3-Clause.txt) |
+| `Software/Libraries/C_Library/cJSON.h` and `Software/Libraries/C_Library/cJSON.c` — third-party cJSON code | [MIT](LICENSES/MIT.txt); full upstream notice in the source file |
+
+Third-party files retain their upstream copyright and license notices.
+For the TMC driver files, the adjacent `.license` files identify the
+applicable license, and `Software/TMC.LICENSE` contains the full upstream
+copyright and permission notice.
