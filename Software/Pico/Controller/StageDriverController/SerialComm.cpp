@@ -60,352 +60,381 @@ void SerialComm::CheckSerialCommand(void)
 
 
   static char serialData[MSG_MAXLENGTH+1]; // one extra for the null char
+  static int bufferedLength = 0;
+  static bool commandTooLong = false;
 
   if (currentTime - lastCheckTime > SERIAL_CHECK_INTERVAL_MS) {
+    for (uint8_t commandCount = 0; commandCount < 2 && Serial.available() > 0;) {
+      bool commandComplete = false;
+      while (Serial.available() > 0) {
+        int nextChar = Serial.read();
+        if (nextChar < 0) break;
+        if (nextChar == ';' || nextChar == SERIAL_TERMCHAR) {
+          if (bufferedLength == 0 && !commandTooLong) continue;
+          commandComplete = true;
+          break;
+        }
+        if (bufferedLength < MSG_MAXLENGTH) {
+          serialData[bufferedLength++] = (char)nextChar;
+        } else {
+          commandTooLong = true;
+        }
+      }
+      if (!commandComplete) break;
 
-    if (Serial.available() > 0){
-      // max allowed command size is MSG_MAXLENGTH char, ends with a term char
-      int bytesRead = Serial.readBytesUntil(SERIAL_TERMCHAR, serialData, MSG_MAXLENGTH); // LF or CR
-      // terminate with an end character
+      int bytesRead = bufferedLength;
       serialData[bytesRead]='\0';
-      // check for at least some bytes
-      if (bytesRead<5) {
-        snprintf(tmpStr, MSG_MAXLENGTH, "Command <5 chars. Recvd: %s", serialData);
-        SetErrorMsg(tmpStr);
+      bufferedLength = 0;
+      if (commandTooLong) {
+        commandTooLong = false;
+        SetErrorMsg("Command exceeds maximum length");
         ReportErrorCode(ERR_Serial);
-        return;
+        commandCount++;
+        continue;
       }
 
-      /////////////////////
-      // check for SetMotorPosition command
-      if (strncmp(serialData, "SMC_MPOS", 8)  == 0){
-        if (sscanf(serialData, "SMC_MPOS%hhi,%d", &board, &intVal)!=2) {
-          SetErrorMsg("Invalid SMC_MPOS command format");
-          ReportErrorCode(ERR_Serial); return;
+      auto processCommand = [&](int bytesRead) {
+        // check for at least some bytes
+        if (bytesRead<5) {
+          snprintf(tmpStr, MSG_MAXLENGTH, "Command <5 chars. Recvd: %s", serialData);
+          SetErrorMsg(tmpStr);
+          ReportErrorCode(ERR_Serial);
+          return;
         }
-        if (err=CheckRemoteControl(board)) {ReportErrorCode(err); return;}
-        err=motors->MoveToPos(board, intVal, 1); // set the velocity
-        ReportErrorCode(err);
-        return; 
-      }  
 
-      /////////////////////
-      // check for SetMotorVelocity command
-      if (strncmp(serialData, "SMC_MVEL", 8)  == 0){
-        if (sscanf(serialData, "SMC_MVEL%hhi,%d", &board, &intVal)!=2) {
-          SetErrorMsg("Invalid SMC_MVEL command format");
-          ReportErrorCode(ERR_Serial); return;
-        }
-        if (err=CheckRemoteControl(board)) {ReportErrorCode(err); return;}
-        err=motors->MoveAtVel(board, intVal);
-        ReportErrorCode(err);
-        return;
-      }  
-
-      /////////////////////
-      // check for GetStatus command
-      if (strncmp(serialData, "GMC_STAT", 8)  == 0){
-        if (sscanf(serialData, "GMC_STAT%hhi", &board)!=1) {
-          SetErrorMsg("Invalid GMC_STAT command format");
-          ReportErrorCode(ERR_Serial); return;
-        }
-        if (err=motors->GetStatusFlags(board, intVal)) {ReportErrorCode(err); return;} 
-        Serial.print("MC_STAT");Serial.print(board);Serial.print("=");
-        Serial.println(intVal);
-        return;
-      }  
-
-      /////////////////////
-      // check for GetPositionReached command
-      if (strncmp(serialData, "GMC_POSR", 8)  == 0){
-        if (sscanf(serialData, "GMC_POSR%hhi", &board)!=1) {
-          SetErrorMsg("Invalid GMC_POSR command format");
-          ReportErrorCode(ERR_Serial); return;
-        }
-        if (err=motors->IsMotionDone(board, intVal)) {ReportErrorCode(err); return;} 
-        Serial.print("MC_POSR");Serial.print(board);Serial.print("=");
-        Serial.println(intVal);
-        return;
-      }  
-
-      /////////////////////
-      // check for Set Motor Status command (starts with an 'SMS_')
-      if (strncmp(serialData, "SMS_", 4)  == 0) {
-        for (idx=0; idx<MOTORS_NUM_STATUS; idx++) {
-          if (strncmp(serialData+4, motors->motStatIDList[idx], 4)  == 0){ // loop through possible IDs
-            sprintf(tmpStr, "SMS_%s%%hhd,%%d", motors->motStatIDList[idx]);
-            if (sscanf(serialData, tmpStr, &board, &intVal)!=2) {
-              snprintf(tmpStr, MSG_MAXLENGTH, "Invalid command format: %s", serialData);
-              SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
-            }
-            err=motors->SetStatusValue(board, idx, intVal);
-            ReportErrorCode(err);
-            return;
+        /////////////////////
+        // check for SetMotorPosition command
+        if (strncmp(serialData, "SMC_MPOS", 8)  == 0){
+          if (sscanf(serialData, "SMC_MPOS%hhi,%d", &board, &intVal)!=2) {
+            SetErrorMsg("Invalid SMC_MPOS command format");
+            ReportErrorCode(ERR_Serial); return;
           }
-        }
-        SetErrorMsg("Unrecognized SMS_ parameter"); ReportErrorCode(ERR_Serial); return;
-      } // if (strncmp(serialData, "SMS_")
+          if (err=CheckRemoteControl(board)) {ReportErrorCode(err); return;}
+          err=motors->MoveToPos(board, intVal, 1); // set the velocity
+          ReportErrorCode(err);
+          return; 
+        }  
 
-      /////////////////////
-      // check for Get Motor Status command (starts with an 'GMS_')
-      if (strncmp(serialData, "GMS_", 4)  == 0) {
-        for (idx=0; idx<MOTORS_NUM_PARAMS; idx++) {
-          if (strncmp(serialData+4, motors->motStatIDList[idx], 4)  == 0){ // loop through possible IDs
-            sprintf(tmpStr, "GMS_%s%%hhd", motors->motStatIDList[idx]);
-            if (sscanf(serialData, tmpStr, &board)!=1) {
-              snprintf(tmpStr, MSG_MAXLENGTH, "Invalid command format: %s", serialData);
-              SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
-            }
-            if (err=motors->GetStatusValue(board, idx, intVal)) {ReportErrorCode(err); return;}
-            Serial.print("MS_"); Serial.print(motors->motStatIDList[idx]); Serial.print(board); Serial.print("=");
-            Serial.println(intVal);
-            return;
+        /////////////////////
+        // check for SetMotorVelocity command
+        if (strncmp(serialData, "SMC_MVEL", 8)  == 0){
+          if (sscanf(serialData, "SMC_MVEL%hhi,%d", &board, &intVal)!=2) {
+            SetErrorMsg("Invalid SMC_MVEL command format");
+            ReportErrorCode(ERR_Serial); return;
           }
-        }
-        SetErrorMsg("Unrecognized GMS_ parameter"); ReportErrorCode(ERR_Serial); return;
-      } // if (strncmp(serialData, "GMS_")
+          if (err=CheckRemoteControl(board)) {ReportErrorCode(err); return;}
+          err=motors->MoveAtVel(board, intVal);
+          ReportErrorCode(err);
+          return;
+        }  
 
-      /////////////////////
-      // check for SetDeviceType command ()
-      if (strncmp(serialData, "SMP_TDEV", 8)  == 0){
-        if (sscanf(serialData, "SMP_TDEV%hhi,%d", &board, &intVal)!=2) {
-          SetErrorMsg("Invalid SMP_TDEV command format");
-          ReportErrorCode(ERR_Serial); return;
-        }
-        err=params->SetDeviceType(board, intVal);
-        ReportErrorCode(err);
-        return;
-      }
-
-      /////////////////////
-      // check for GetDeviceType command ()
-      if (strncmp(serialData, "GMP_TDEV", 8)  == 0){
-        if (sscanf(serialData, "GMP_TDEV%hhi", &board)!=1) {
-          SetErrorMsg("Invalid GMP_TDEV command format");
-          ReportErrorCode(ERR_Serial); return;
-        }
-        if (err=params->GetDeviceType(board, intVal)) {ReportErrorCode(err); return;}
-        Serial.print("MP_TDEV"); Serial.print(board); Serial.print("=");
-        Serial.println(intVal);
-        return;
-      }
-
-      /////////////////////
-      // check for SetAxisType command ()
-      if (strncmp(serialData, "SMP_TAXI", 8)  == 0){
-        if (sscanf(serialData, "SMP_TAXI%hhi,%d", &board, &intVal)!=2) {
-          SetErrorMsg("Invalid SMP_TAXI command format");
-          ReportErrorCode(ERR_Serial); return;
-        }
-        err=params->SetAxisType(board, intVal);
-        ReportErrorCode(err);
-        return;
-      }
-
-      /////////////////////
-      // check for GetAxisType command ()
-      if (strncmp(serialData, "GMP_TAXI", 8)  == 0){
-        if (sscanf(serialData, "GMP_TAXI%hhi", &board)!=1) {
-          SetErrorMsg("Invalid GMP_TAXI command format");
-          ReportErrorCode(ERR_Serial); return;
-        }
-        if (err=params->GetAxisType(board, intVal)) {ReportErrorCode(err); return;}
-        Serial.print("MP_TAXI"); Serial.print(board); Serial.print("=");
-        Serial.println(intVal);
-        return;
-      }
-
-      /////////////////////
-      // check for Set Motor Parameter command (starts with an 'SMP_')
-      if (strncmp(serialData, "SMP_", 4)  == 0) {
-        for (idx=0; idx<MOTORS_NUM_PARAMS; idx++) {
-          if (strncmp(serialData+4, params->motParamsIDList[idx], 4)  == 0){ // loop through possible IDs
-            sprintf(tmpStr, "SMP_%s%%hhd,%%d", params->motParamsIDList[idx]);
-            if (sscanf(serialData, tmpStr, &board, &intVal)!=2) {
-              snprintf(tmpStr, MSG_MAXLENGTH, "Invalid command format: %s", serialData);
-              SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
-            }
-            err=params->SetMotorParams(board, idx, intVal);
-            ReportErrorCode(err);
-            return;
+        /////////////////////
+        // check for GetStatus command
+        if (strncmp(serialData, "GMC_STAT", 8)  == 0){
+          if (sscanf(serialData, "GMC_STAT%hhi", &board)!=1) {
+            SetErrorMsg("Invalid GMC_STAT command format");
+            ReportErrorCode(ERR_Serial); return;
           }
-        }
-        sprintf(tmpStr, "Unrecognized parameter  %s", serialData);
-        SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
-      } // if (strncmp(serialData, "SMP_")
+          if (err=motors->GetStatusFlags(board, intVal)) {ReportErrorCode(err); return;} 
+          Serial.print("MC_STAT");Serial.print(board);Serial.print("=");
+          Serial.println(intVal);
+          return;
+        }  
 
-      /////////////////////
-      // check for Get Motor Parameter command (starts with an 'GMP_')
-      if (strncmp(serialData, "GMP_", 4)  == 0) {
-        for (idx=0; idx<MOTORS_NUM_PARAMS; idx++) {
-          if (strncmp(serialData+4, params->motParamsIDList[idx], 4)  == 0){ // loop through possible IDs
-            sprintf(tmpStr, "GMP_%s%%hhd", params->motParamsIDList[idx]);
-            if (sscanf(serialData, tmpStr, &board)!=1) {
-              snprintf(tmpStr, MSG_MAXLENGTH, "Invalid command format: %s", serialData);
-              SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
-            }
-            if (err=params->GetMotorParams(board, idx, intVal)) {ReportErrorCode(err); return;}
-            Serial.print("MP_"); Serial.print(params->motParamsIDList[idx]); Serial.print(board); Serial.print("=");
-            Serial.println(intVal);
-            return;
+        /////////////////////
+        // check for GetPositionReached command
+        if (strncmp(serialData, "GMC_POSR", 8)  == 0){
+          if (sscanf(serialData, "GMC_POSR%hhi", &board)!=1) {
+            SetErrorMsg("Invalid GMC_POSR command format");
+            ReportErrorCode(ERR_Serial); return;
           }
-        }
-        sprintf(tmpStr, "Unrecognized parameter  %s", serialData);
-        SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
-      } // if (strncmp(serialData, "GMP_")
+          if (err=motors->IsMotionDone(board, intVal)) {ReportErrorCode(err); return;} 
+          Serial.print("MC_POSR");Serial.print(board);Serial.print("=");
+          Serial.println(intVal);
+          return;
+        }  
 
-      /////////////////////
-      // check for Set Remote Parameter command (starts with an 'SRP_')
-      if (strncmp(serialData, "SRP_", 4)  == 0) {
-        for (idx=0; idx<REMOTE_NUM_PARAMS; idx++) {
-          if (strncmp(serialData+4, params->remoteIDList[idx], 4)  == 0){ // loop through possible IDs
-            sprintf(tmpStr, "SRP_%s%%hhd,%%d", params->remoteIDList[idx]);
-            if (sscanf(serialData, tmpStr, &board, &intVal)!=2) {
-              snprintf(tmpStr, MSG_MAXLENGTH, "Invalid command format: %s", serialData);
-              SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
+        /////////////////////
+        // check for Set Motor Status command (starts with an 'SMS_')
+        if (strncmp(serialData, "SMS_", 4)  == 0) {
+          for (idx=0; idx<MOTORS_NUM_STATUS; idx++) {
+            if (strncmp(serialData+4, motors->motStatIDList[idx], 4)  == 0){ // loop through possible IDs
+              sprintf(tmpStr, "SMS_%s%%hhd,%%d", motors->motStatIDList[idx]);
+              if (sscanf(serialData, tmpStr, &board, &intVal)!=2) {
+                snprintf(tmpStr, MSG_MAXLENGTH, "Invalid command format: %s", serialData);
+                SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
+              }
+              err=motors->SetStatusValue(board, idx, intVal);
+              ReportErrorCode(err);
+              return;
             }
+          }
+          SetErrorMsg("Unrecognized SMS_ parameter"); ReportErrorCode(ERR_Serial); return;
+        } // if (strncmp(serialData, "SMS_")
+
+        /////////////////////
+        // check for Get Motor Status command (starts with an 'GMS_')
+        if (strncmp(serialData, "GMS_", 4)  == 0) {
+          for (idx=0; idx<MOTORS_NUM_PARAMS; idx++) {
+            if (strncmp(serialData+4, motors->motStatIDList[idx], 4)  == 0){ // loop through possible IDs
+              sprintf(tmpStr, "GMS_%s%%hhd", motors->motStatIDList[idx]);
+              if (sscanf(serialData, tmpStr, &board)!=1) {
+                snprintf(tmpStr, MSG_MAXLENGTH, "Invalid command format: %s", serialData);
+                SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
+              }
+              if (err=motors->GetStatusValue(board, idx, intVal)) {ReportErrorCode(err); return;}
+              Serial.print("MS_"); Serial.print(motors->motStatIDList[idx]); Serial.print(board); Serial.print("=");
+              Serial.println(intVal);
+              return;
+            }
+          }
+          SetErrorMsg("Unrecognized GMS_ parameter"); ReportErrorCode(ERR_Serial); return;
+        } // if (strncmp(serialData, "GMS_")
+
+        /////////////////////
+        // check for SetDeviceType command ()
+        if (strncmp(serialData, "SMP_TDEV", 8)  == 0){
+          if (sscanf(serialData, "SMP_TDEV%hhi,%d", &board, &intVal)!=2) {
+            SetErrorMsg("Invalid SMP_TDEV command format");
+            ReportErrorCode(ERR_Serial); return;
+          }
+          err=params->SetDeviceType(board, intVal);
+          ReportErrorCode(err);
+          return;
+        }
+
+        /////////////////////
+        // check for GetDeviceType command ()
+        if (strncmp(serialData, "GMP_TDEV", 8)  == 0){
+          if (sscanf(serialData, "GMP_TDEV%hhi", &board)!=1) {
+            SetErrorMsg("Invalid GMP_TDEV command format");
+            ReportErrorCode(ERR_Serial); return;
+          }
+          if (err=params->GetDeviceType(board, intVal)) {ReportErrorCode(err); return;}
+          Serial.print("MP_TDEV"); Serial.print(board); Serial.print("=");
+          Serial.println(intVal);
+          return;
+        }
+
+        /////////////////////
+        // check for SetAxisType command ()
+        if (strncmp(serialData, "SMP_TAXI", 8)  == 0){
+          if (sscanf(serialData, "SMP_TAXI%hhi,%d", &board, &intVal)!=2) {
+            SetErrorMsg("Invalid SMP_TAXI command format");
+            ReportErrorCode(ERR_Serial); return;
+          }
+          err=params->SetAxisType(board, intVal);
+          ReportErrorCode(err);
+          return;
+        }
+
+        /////////////////////
+        // check for GetAxisType command ()
+        if (strncmp(serialData, "GMP_TAXI", 8)  == 0){
+          if (sscanf(serialData, "GMP_TAXI%hhi", &board)!=1) {
+            SetErrorMsg("Invalid GMP_TAXI command format");
+            ReportErrorCode(ERR_Serial); return;
+          }
+          if (err=params->GetAxisType(board, intVal)) {ReportErrorCode(err); return;}
+          Serial.print("MP_TAXI"); Serial.print(board); Serial.print("=");
+          Serial.println(intVal);
+          return;
+        }
+
+        /////////////////////
+        // check for Set Motor Parameter command (starts with an 'SMP_')
+        if (strncmp(serialData, "SMP_", 4)  == 0) {
+          for (idx=0; idx<MOTORS_NUM_PARAMS; idx++) {
+            if (strncmp(serialData+4, params->motParamsIDList[idx], 4)  == 0){ // loop through possible IDs
+              sprintf(tmpStr, "SMP_%s%%hhd,%%d", params->motParamsIDList[idx]);
+              if (sscanf(serialData, tmpStr, &board, &intVal)!=2) {
+                snprintf(tmpStr, MSG_MAXLENGTH, "Invalid command format: %s", serialData);
+                SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
+              }
+              err=params->SetMotorParams(board, idx, intVal);
+              ReportErrorCode(err);
+              return;
+            }
+          }
+          sprintf(tmpStr, "Unrecognized parameter  %s", serialData);
+          SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
+        } // if (strncmp(serialData, "SMP_")
+
+        /////////////////////
+        // check for Get Motor Parameter command (starts with an 'GMP_')
+        if (strncmp(serialData, "GMP_", 4)  == 0) {
+          for (idx=0; idx<MOTORS_NUM_PARAMS; idx++) {
+            if (strncmp(serialData+4, params->motParamsIDList[idx], 4)  == 0){ // loop through possible IDs
+              sprintf(tmpStr, "GMP_%s%%hhd", params->motParamsIDList[idx]);
+              if (sscanf(serialData, tmpStr, &board)!=1) {
+                snprintf(tmpStr, MSG_MAXLENGTH, "Invalid command format: %s", serialData);
+                SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
+              }
+              if (err=params->GetMotorParams(board, idx, intVal)) {ReportErrorCode(err); return;}
+              Serial.print("MP_"); Serial.print(params->motParamsIDList[idx]); Serial.print(board); Serial.print("=");
+              Serial.println(intVal);
+              return;
+            }
+          }
+          sprintf(tmpStr, "Unrecognized parameter  %s", serialData);
+          SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
+        } // if (strncmp(serialData, "GMP_")
+
+        /////////////////////
+        // check for Set Remote Parameter command (starts with an 'SRP_')
+        if (strncmp(serialData, "SRP_", 4)  == 0) {
+          for (idx=0; idx<REMOTE_NUM_PARAMS; idx++) {
+            if (strncmp(serialData+4, params->remoteIDList[idx], 4)  == 0){ // loop through possible IDs
+              sprintf(tmpStr, "SRP_%s%%hhd,%%d", params->remoteIDList[idx]);
+              if (sscanf(serialData, tmpStr, &board, &intVal)!=2) {
+                snprintf(tmpStr, MSG_MAXLENGTH, "Invalid command format: %s", serialData);
+                SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
+              }
 #if REMOTE_ENABLED
-            if (err=remote->SendRemoteCommand(params->remoteIDList[idx], board, intVal)) {ReportErrorCode(err); return;}
+              if (err=remote->SendRemoteCommand(params->remoteIDList[idx], board, intVal)) {ReportErrorCode(err); return;}
 #endif
-            err=params->SetRemoteParams(board, idx, intVal);
-            ReportErrorCode(err);
-            return;
-          }
-        }
-        sprintf(tmpStr, "Unrecognized parameter  %s", serialData);
-        SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
-      } // if (strncmp(serialData, "SRP_")
-
-      /////////////////////
-      // check for Get Remote Parameter command (starts with an 'GRP_')
-      if (strncmp(serialData, "GRP_", 4)  == 0) {
-        for (idx=0; idx<MOTORS_NUM_PARAMS; idx++) {
-          if (strncmp(serialData+4, params->remoteIDList[idx], 4)  == 0){ // loop through possible IDs
-            sprintf(tmpStr, "GRP_%s%%hhd", params->remoteIDList[idx]);
-            if (sscanf(serialData, tmpStr, &board)!=1) {
-              snprintf(tmpStr, MSG_MAXLENGTH, "Invalid command format: %s", serialData);
-              SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
+              err=params->SetRemoteParams(board, idx, intVal);
+              ReportErrorCode(err);
+              return;
             }
-            if (err=params->GetRemoteParams(board, idx, intVal)) {ReportErrorCode(err); return;}
-            Serial.print("RP_"); Serial.print(params->remoteIDList[idx]); Serial.print(board); Serial.print("=");
-            Serial.println(intVal);
-            return;
           }
+          sprintf(tmpStr, "Unrecognized parameter  %s", serialData);
+          SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
+        } // if (strncmp(serialData, "SRP_")
+
+        /////////////////////
+        // check for Get Remote Parameter command (starts with an 'GRP_')
+        if (strncmp(serialData, "GRP_", 4)  == 0) {
+          for (idx=0; idx<MOTORS_NUM_PARAMS; idx++) {
+            if (strncmp(serialData+4, params->remoteIDList[idx], 4)  == 0){ // loop through possible IDs
+              sprintf(tmpStr, "GRP_%s%%hhd", params->remoteIDList[idx]);
+              if (sscanf(serialData, tmpStr, &board)!=1) {
+                snprintf(tmpStr, MSG_MAXLENGTH, "Invalid command format: %s", serialData);
+                SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
+              }
+              if (err=params->GetRemoteParams(board, idx, intVal)) {ReportErrorCode(err); return;}
+              Serial.print("RP_"); Serial.print(params->remoteIDList[idx]); Serial.print(board); Serial.print("=");
+              Serial.println(intVal);
+              return;
+            }
+          }
+          sprintf(tmpStr, "Unrecognized parameter  %s", serialData);
+          SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
+        } // if (strncmp(serialData, "GRP_")
+
+
+        /////////////////////
+        // check for set board config command
+        if (strncmp(serialData, "SMC_CONF", 8)  == 0){
+          if (sscanf(serialData, "SMC_CONF%hhi", &board)!=1) {
+            SetErrorMsg("Invalid SMC_CONF command format");
+            ReportErrorCode(ERR_Serial); return;
+          }
+          err=motors->ConfigBoard(board);
+          if (err) {ReportErrorCode(err); return;}
+          err=remote->Config(board);
+          ReportErrorCode(err);
+          return;
         }
-        sprintf(tmpStr, "Unrecognized parameter  %s", serialData);
-        SetErrorMsg(tmpStr); ReportErrorCode(ERR_Serial); return;
-      } // if (strncmp(serialData, "GRP_")
+
+        /////////////////////
+        // check for ClearStatusRegs command
+        if (strncmp(serialData, "SMC_SCLR", 8)  == 0){
+          if (sscanf(serialData, "SMC_SCLR%hhi", &board)!=1) {
+            SetErrorMsg("Invalid SMC_SCLR command format");
+            ReportErrorCode(ERR_Serial); return;
+          }
+          err=motors->ClearStatusRegs(board);
+          ReportErrorCode(err);
+          return;
+        }  
+
+        /////////////////////
+        // check for SetHomingMode command
+        if (strncmp(serialData, "SMC_HOME", 8)  == 0){
+          if (sscanf(serialData, "SMC_HOME%hhi", &board)!=1) {
+            SetErrorMsg("Invalid SMC_HOME command format");
+            ReportErrorCode(ERR_Serial); return;
+          }
+          if (err=CheckRemoteControl(board)) {ReportErrorCode(err); return;}
+          err=motors->StartHoming(board);
+          ReportErrorCode(err);
+          return;
+        }  
 
 
-      /////////////////////
-      // check for set board config command
-      if (strncmp(serialData, "SMC_CONF", 8)  == 0){
-        if (sscanf(serialData, "SMC_CONF%hhi", &board)!=1) {
-          SetErrorMsg("Invalid SMC_CONF command format");
-          ReportErrorCode(ERR_Serial); return;
+        /////////////////////
+        // check for SetDriverRegisterValue command
+        if (strncmp(serialData, "SMC_DREG", 8)  == 0){
+          if (sscanf(serialData, "SMC_DREG%hhi,%hhu,%i", &board, &registerAddr, &intVal)!=3) {
+            SetErrorMsg("Invalid SMC_DREG command format");
+            ReportErrorCode(ERR_Serial); return;
+          }
+          err=motors->SetRegisterValue(board, registerAddr, intVal);
+          ReportErrorCode(err);
+          return;
+        }  
+
+        /////////////////////
+        // check for GetDriverRegisterValue command
+        if (strncmp(serialData, "GMC_DREG", 8)  == 0){
+          if (sscanf(serialData, "GMC_DREG%hhi,%hhu", &board, &registerAddr)!=2) {
+            SetErrorMsg("Invalid GMC_DREG command format");
+            ReportErrorCode(ERR_Serial); return;
+          }
+          if (err=motors->GetRegisterValue(board, registerAddr, intVal)) {ReportErrorCode(err); return;} 
+          Serial.print("MC_DREG");Serial.print(board);Serial.print("=");
+          Serial.println(intVal);
+          return;
+        }  
+
+        /////////////////////
+        // check for ID query
+        if (strncmp(serialData, "*IDN?", 5)  == 0){
+          Serial.println(SERIAL_ID_STRING);
+          return;
         }
-        err=motors->ConfigBoard(board);
-        if (err) {ReportErrorCode(err); return;}
-        err=remote->Config(board);
-        ReportErrorCode(err);
-        return;
-      }
 
-      /////////////////////
-      // check for ClearStatusRegs command
-      if (strncmp(serialData, "SMC_SCLR", 8)  == 0){
-        if (sscanf(serialData, "SMC_SCLR%hhi", &board)!=1) {
-          SetErrorMsg("Invalid SMC_SCLR command format");
-          ReportErrorCode(ERR_Serial); return;
+        /////////////////////
+        // check for GetNumberDevices command
+        if (strncmp(serialData, "GPC_NDEV", 8)  == 0){
+          Serial.print("PC_NDEV=");
+          Serial.println(MAXNUMMOTORS);
+          return;
         }
-        err=motors->ClearStatusRegs(board);
-        ReportErrorCode(err);
-        return;
-      }  
 
-      /////////////////////
-      // check for SetHomingMode command
-      if (strncmp(serialData, "SMC_HOME", 8)  == 0){
-        if (sscanf(serialData, "SMC_HOME%hhi", &board)!=1) {
-          SetErrorMsg("Invalid SMC_HOME command format");
-          ReportErrorCode(ERR_Serial); return;
+        /////////////////////
+        // check for version query
+        if (strncmp(serialData, "GPC_VERS", 8)  == 0){
+          Serial.print("PC_VERS=");
+          Serial.println(VERSION);
+          return;
         }
-        if (err=CheckRemoteControl(board)) {ReportErrorCode(err); return;}
-        err=motors->StartHoming(board);
-        ReportErrorCode(err);
-        return;
-      }  
 
-
-      /////////////////////
-      // check for SetDriverRegisterValue command
-      if (strncmp(serialData, "SMC_DREG", 8)  == 0){
-        if (sscanf(serialData, "SMC_DREG%hhi,%hhu,%i", &board, &registerAddr, &intVal)!=3) {
-          SetErrorMsg("Invalid SMC_DREG command format");
-          ReportErrorCode(ERR_Serial); return;
+        /////////////////////
+        // check for error query
+        if (strncmp(serialData, "GPC_EMSG", 8)  == 0){
+          ReportErrorMsg();
+          return;
         }
-        err=motors->SetRegisterValue(board, registerAddr, intVal);
-        ReportErrorCode(err);
-        return;
-      }  
 
-      /////////////////////
-      // check for GetDriverRegisterValue command
-      if (strncmp(serialData, "GMC_DREG", 8)  == 0){
-        if (sscanf(serialData, "GMC_DREG%hhi,%hhu", &board, &registerAddr)!=2) {
-          SetErrorMsg("Invalid GMC_DREG command format");
-          ReportErrorCode(ERR_Serial); return;
+        /////////////////////
+        // check for EEPROM save
+        if (strncmp(serialData, "SPC_SAFL", 8)  == 0){
+          err=params->SaveConfigToFlash();
+          ReportErrorCode(err);
+          return;
         }
-        if (err=motors->GetRegisterValue(board, registerAddr, intVal)) {ReportErrorCode(err); return;} 
-        Serial.print("MC_DREG");Serial.print(board);Serial.print("=");
-        Serial.println(intVal);
-        return;
-      }  
 
-      /////////////////////
-      // check for ID query
-      if (strncmp(serialData, "*IDN?", 5)  == 0){
-        Serial.println(SERIAL_ID_STRING);
-        return;
-      }
+        /////////////////////
+        // if we ever get to here, it was an unrecognized command
+        SetErrorMsg("Unrecognized command");
+        ReportErrorCode(ERR_Serial);
 
-      /////////////////////
-      // check for GetNumberDevices command
-      if (strncmp(serialData, "GPC_NDEV", 8)  == 0){
-        Serial.print("PC_NDEV=");
-        Serial.println(MAXNUMMOTORS);
-        return;
-      }
-
-      /////////////////////
-      // check for version query
-      if (strncmp(serialData, "GPC_VERS", 8)  == 0){
-        Serial.print("PC_VERS=");
-        Serial.println(VERSION);
-        return;
-      }
-
-      /////////////////////
-      // check for error query
-      if (strncmp(serialData, "GPC_EMSG", 8)  == 0){
-        ReportErrorMsg();
-        return;
-      }
-
-      /////////////////////
-      // check for EEPROM save
-      if (strncmp(serialData, "SPC_SAFL", 8)  == 0){
-        err=params->SaveConfigToFlash();
-        ReportErrorCode(err);
-        return;
-      }
-
-      /////////////////////
-      // if we ever get to here, it was an unrecognized command
-      SetErrorMsg("Unrecognized command");
-      ReportErrorCode(ERR_Serial);
-
-    } // if (Serial.available() > 0) 
+      }; 
+      processCommand(bytesRead);
+      commandCount++;
+    }
 
     // reset the check time
     lastCheckTime = currentTime;
