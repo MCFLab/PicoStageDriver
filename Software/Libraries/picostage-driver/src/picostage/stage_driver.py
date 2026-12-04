@@ -124,7 +124,7 @@ class PicoStage:
         self.logger.info("Checking for errors.")
         with self.visa_lock:
             resp = self._inst.query("GPC_EMSG").rstrip("\r\n")
-        if not resp.startswith("PC_EMSG=No errors"):
+        if not resp.startswith("PC_EMSG=No error"):
             return resp
 
 
@@ -182,7 +182,9 @@ class PicoStage:
         """
         self.logger.info(f"Sending command '{command}' to the device.")
         with self.visa_lock:
-            return self._inst.query(command).rstrip("\r\n")
+            resp = self._inst.query(command).rstrip("\r\n").rstrip("\r\n")
+        self.log_error(resp)
+
 
     def save_parameters_to_file(self, filename):
         """Save readable parameters for all motors to a JSON file.
