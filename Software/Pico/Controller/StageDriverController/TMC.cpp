@@ -177,8 +177,8 @@ int8_t TMC::Config(void)
       }  else if (strncmp(Parameters::motParamsIDList[idx], "RSEA", 4)  == 0) {
         FindParamIndexVal("RMXA", index, value);
         if (!IsParamInRange(idx, 0, value)) return ERR_TMC;
-        tmc5240_fieldWrite(board, TMC5240_AMAX_FIELD, motorParam[idx]); 
-        tmc5240_fieldWrite(board, TMC5240_DMAX_FIELD, motorParam[idx]); 
+        tmc5240_fieldWrite(board, TMC5240_AMAX_FIELD, motorParam[idx]/36); 
+        tmc5240_fieldWrite(board, TMC5240_DMAX_FIELD, motorParam[idx]/36); 
 
       // EncoderParams
       } else if (strncmp(Parameters::motParamsIDList[idx], "ECON", 4)  == 0) {
@@ -329,7 +329,7 @@ int8_t TMC::MoveAtVel(int32_t velocity)
   
   if (hwParam->motorType[board]==MOTOR_TMC) {
     tmc5240_fieldWrite(board, TMC5240_RAMPMODE_FIELD, velocity>0 ? TMC5240_MODE_VELPOS : TMC5240_MODE_VELNEG);
-    tmc5240_writeRegister(board, TMC5240_VMAX, abs(velocity));
+    tmc5240_writeRegister(board, TMC5240_VMAX, abs(velocity)*4/3);
     if (int8_t err=CheckError()) return err;
   } else if (hwParam->motorType[board]==MOTOR_SIM) {
     simValues.vel = velocity;
@@ -357,7 +357,7 @@ int8_t TMC::MoveToPos(int32_t pos, int8_t setVel)
     if (setVel) {
       FindParamIndexVal("RSEV", index, value);
       D_print("Speed="); D_println(value);
-      tmc5240_writeRegister(board, TMC5240_VMAX, value);
+      tmc5240_writeRegister(board, TMC5240_VMAX, value*4/3);
     }
     D_print("Pos="); D_println(pos);
     tmc5240_writeRegister(board, TMC5240_XTARGET, pos);
@@ -565,7 +565,7 @@ int8_t TMC::StartHoming(void)
     FindParamIndexVal("HVEL", index, homeVel);
     if (!IsValueInRange(homeVel, "HVEL", 0, velMax)) return ERR_TMC;
 
-    tmc5240_writeRegister(board, TMC5240_VMAX, homeVel);
+    tmc5240_writeRegister(board, TMC5240_VMAX, homeVel*4/3);
     if (int8_t err=CheckError()) return err;
 
   } else if (hwParam->motorType[board]==MOTOR_SIM) {
@@ -713,12 +713,12 @@ int8_t TMC::SetStatusValue(int32_t index, int32_t value)
         } else if (strncmp(motors->motStatIDList[index], "VELO", 4)  == 0) {
           FindParamIndexVal("RMXV", limIndex, limValue);
           if (!IsValueInRange(value, motors->motStatIDList[index], -limValue, limValue)) return ERR_TMC;
-          tmc5240_writeRegister(board, TMC5240_VMAX, value); 
+          tmc5240_writeRegister(board, TMC5240_VMAX, value*4/3); 
         } else if (strncmp(motors->motStatIDList[index], "ACCE", 4)  == 0) {
           FindParamIndexVal("RMXA", limIndex, limValue);
           if (!IsValueInRange(value, motors->motStatIDList[index], 0, limValue)) return ERR_TMC;
-          tmc5240_writeRegister(board, TMC5240_AMAX, value); 
-          tmc5240_writeRegister(board, TMC5240_DMAX, value); 
+          tmc5240_writeRegister(board, TMC5240_AMAX, value/36); 
+          tmc5240_writeRegister(board, TMC5240_DMAX, value/36); 
         }
       }
     }
@@ -771,9 +771,11 @@ int8_t TMC::GetStatusValue(int32_t index, int32_t &value)
     } else if (strncmp(motors->motStatIDList[index], "XENC", 4)  == 0) {
       value = tmc5240_readRegister(board, TMC5240_XENC);
     } else if (strncmp(motors->motStatIDList[index], "VELO", 4)  == 0) {
-      value = tmc5240_readRegister(board, TMC5240_VMAX); 
+      value = tmc5240_readRegister(board, TMC5240_VMAX);
+      value = value*3/4; // convert to MS/sec 
     } else if (strncmp(motors->motStatIDList[index], "ACCE", 4)  == 0) {
-      value = tmc5240_readRegister(board, TMC5240_AMAX); 
+      value = tmc5240_readRegister(board, TMC5240_AMAX);
+      value = value*36; // convert to MS/sec^2 
     } else if (strncmp(motors->motStatIDList[index], "ENAB", 4)  == 0) {
       value = (int32_t) motors->isMotorEnabled[board];
     } else if (strncmp(motors->motStatIDList[index], "TEMP", 4)  == 0) {

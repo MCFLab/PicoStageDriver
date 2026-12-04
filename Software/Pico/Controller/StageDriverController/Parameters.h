@@ -78,14 +78,14 @@ public:
       // HomingParams
       "HMOD",    // MODe: Mode for the homing search (0->disabled, 1->limits, 2->index)
       "HDIR",    // DIRection: determines the homing direction (-1->neg, 1->pos)
-      "HVEL",    // VELocity
+      "HVEL",    // VELocity (microsteps/s)
       "HSST",    // Use Soft STop
       "HNEV",    // index(N) EVent: 0->event during pos N, 1-> event on N rising edge, 2-> falling, 3->any edge
       // RateParams
-      "RSEV",    // SEt Vel: units are internal (~4/3 microsteps/s)
-      "RMXV",    // MaX Vel: units are internal (~4/3 microsteps/s)
-      "RSEA",    // SEt Acc: internal units (~(4/3)^2 microsteps/s^2)
-      "RMXA",    // MaX Acc: internal units (~(4/3)^2 microsteps/s^2)
+      "RSEV",    // SEt Vel: units are internal (microsteps/s)
+      "RMXV",    // MaX Vel: units are internal (microsteps/s)
+      "RSEA",    // SEt Acc: internal units (microsteps/s^2)
+      "RMXA",    // MaX Acc: internal units (microsteps/s^2)
       // EncoderParams
       "ECON",    // CONstant: sets the encoder resolution, sign sets the direction (0 not present)
       "EDEV",    // DEViation: max deviation between encoder and motor position before flag is raised
