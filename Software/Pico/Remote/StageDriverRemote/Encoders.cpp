@@ -9,7 +9,7 @@
 #include "SensAdjust.h"
 #include "Display.h"
 
-#define SERIAL_DEBUG  1
+#define SERIAL_DEBUG  0
 #include "Serial_Debug.h"
 
 

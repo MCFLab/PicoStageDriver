@@ -9,7 +9,7 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 
-#define SERIAL_DEBUG  1
+#define SERIAL_DEBUG  0
 #include "Serial_Debug.h"
 
 #define OLED_RESET     -1 // No reset pin 
