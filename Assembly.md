@@ -205,7 +205,7 @@
            alt="Pinout of the RJ-45 connector"
          />
        </td>
-       <td>
+       <td   style="width: 50%;">
          <img
            src="media/RJ-45 Wire Labels.png"
            alt="Assignment of the RJ-45 pins"
