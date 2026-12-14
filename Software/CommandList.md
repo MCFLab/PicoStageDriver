@@ -3,12 +3,19 @@ SPDX-FileCopyrightText: 2026 Martin Fischer
 SPDX-License-Identifier: GPL-3.0-only
 -->
 
+<!-- markdownlint-disable MD013 -->
+
 # Command List
+
+By default, the end-of command character is a line feed (0xA), but this is
+configurable in the Common.h header file. Multiple commands can be send in one
+serial transmission, separated by a semicolon, e.g.
+“SMC_MPOS0,100;SMC_MPOS1,200\n”.
 
 ## Motor Parameters
 
 | **Command** | **Get / Set** | **Description** | **Axis range** | **Set if remote** | **Parameter range** |
-|--------|-----|------------------------------------|---------|-------|---------|
+| -------- | ----- | ------------------------------------ | --------- | ------- | --------- |
 | MP_CSCA | G/S | **C**urrent **SCA**le: overall scale factor or all currents | valid | yes | 32..255 |
 | MP_CRAN | G/S | **C**urrent **RAN**ge. 0-\>1A, 1-\>2A, 2-\> 3A, 3-\> 3A | valid | yes | 0..3 |
 | MP_CRUN | G/S | **C**urrent **RUN**: scale factor for operating current | valid | yes | 0..31 |
@@ -53,7 +60,7 @@ command) will errors be generated.v
 ## Remote Parameters
 
 | **Command** | **Get / Set** | **Description** | **Axis range** | **Set if remote** | **Parameter range** |
-|--------|-----|------------------------------------|---------|-------|---------|
+| -------- | ----- | ------------------------------------ | --------- | ------- | --------- |
 | RP_ENAB | G/S | **ENAB**led: 0-\>computer control, 1-\>remote control | -1 or active | yes | 0 or 1 |
 | RP_JDIR | G/S | **J**oystick **DIR**ection | valid | yes | -1 or 1 |
 | RP_JMAX | G/S | **J**oystick **MAX** velocity | valid | yes | 0 to VMXV |
@@ -63,29 +70,29 @@ command) will errors be generated.v
 ## Motor Status
 
 | **Command** | **Get / Set** | **Description** | **Axis range** | **Set if remote** | **Value range** |
-|--------|-----|------------------------------------|---------|-------|---------|
+| -------- | ----- | ------------------------------------ | --------- | ------- | --------- |
 | MS_XACT | G/S | **XACT** register: Actual position | active | no | any |
 | MS_XTAR | G/S | **XTAR** register: Target position | active | no | any |
 | MS_XENC | G/S | **XENC** register: Encoder position | active | no | any |
 | MS_VELO | G/S | **VELO** register: Current set velocity | active | no | 0 to VMXV |
 | MS_ACCE | G/S | **ACCE** register: Current set acceleration/deceleration | active | no | 0 to VMXA |
 | MS_ENAB | G/S | Motor **ENAB**le flag | -1 or active | yes | 0 or 1 |
-| MS_TEMP | G | TMC IC **TEMP**erature in degrees C | active |  |  |
-| MS_PULL | G | Most recent number of **PULL**-in tries | active |  |  |
+| MS_TEMP | G | TMC IC **TEMP**erature in degrees C | active | | |
+| MS_PULL | G | Most recent number of **PULL**-in tries | active | | |
 
 ## Motor Commands
 
 | **Command** | **Get / Set** | **Description** | **Axis range** | **Set if remote** | **Value range** |
-|--------|-----|------------------------------------|---------|-------|---------|
+| -------- | ----- | ------------------------------------ | --------- | ------- | --------- |
 | MC_HOME | S | **HOME**s the motor. This can only be canceled by disabling the axis | active & enabled | no | No value |
 | MC_CONF | S | **CONF**igures the axis | -1 or active | yes | No value |
 | MC_SCLR | S | **S**tatus **CL**ea**R**: clears the error status registers | -1 or active | yes | No value |
 | MC_MPOS | S | **M**ove axis to **POS**ition | active & enabled | no | any |
 | MC_MVEL | S | **M**ove axis at **VEL**ocity | active & enabled | no | 0 to VMXV |
-| MC_POSR | G | Is **POS**ition **R**eached? 0-\>No, 1-\>Yes | -1 or active |  |  |
-| MC_STAT | G | Retrieve the **STAT**us flags (see below for format) | active |  |  |
+| MC_POSR | G | Is **POS**ition **R**eached? 0-\>No, 1-\>Yes | -1 or active | | |
+| MC_STAT | G | Retrieve the **STAT**us flags (see below for format) | active | | |
 
-### Status bits:
+### Status bits
 
 | **Status bit** | **Flag**                                |
 |----------------|-----------------------------------------|
@@ -105,17 +112,17 @@ command) will errors be generated.v
 ## Register commands
 
 | **Command** | **Get / Set** | **Description** | **Axis range** | **Set if remote** | **Value range** |
-|--------|-----|------------------------------------|---------|-------|---------|
-| MC_DREG | G/S | **D**irectly gets or sets **REG**ister values in the TMC IC | active | yes | any|
+| -------- | ----- | ------------------------------------ | --------- | ------- | --------- |
+| MC_DREG | G/S | **D**irectly gets or sets **REG**ister values in the TMC IC | active | yes | any |
 
 Note: the command format here is SMC_DREG\<motor\>,\<reg\>,\<val\> and the get response is MC_DREG\<motor\>=\<val\>
 
 ## Pico commands (no axis qualifier)
 
 | **Command** | **Get / Set** | **Description** | **Value range** |
-|---------|-----|-------------------------------------------------|---------|
-| \*IDN? | \- | Returns ID string “Stage Driver Pico” |  |
-| PC_VERS | G | Returns the software **VERS**ion |  |
-| PC_NDEV | G | Get **N**umber of possible **DEV**ices (MAXNUMMOTORS) |  |
-| PC_EMSG | G | Returns **E**rror **M**e**S**sa**G**e |  |
+| --------- | ----- | ------------------------------------------------- | --------- |
+| \*IDN? | \- | Returns ID string “Stage Driver Pico” | |
+| PC_VERS | G | Returns the software **VERS**ion | |
+| PC_NDEV | G | Get **N**umber of possible **DEV**ices (MAXNUMMOTORS) | |
+| PC_EMSG | G | Returns **E**rror **M**e**S**sa**G**e | |
 | PC_SAFL | S | **SA**ve the configuration to **FL**ash memory. Returns "ERROR=0" if successful. | No value |
