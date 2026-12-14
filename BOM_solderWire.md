@@ -1,6 +1,12 @@
 # Bill of Materials
 
-Note: Prices are approximate as of Nov 2025
+**Note: This version describes the first controller version that connects the Pico
+controller board and the TMC boards with hand-soldered wires. This is a cheaper
+and quicker approach, but the newer version uses custom PCBs and is much easier
+to assemble!**  
+
+Prices are approximate as of Nov 2025
+
 
 ## Motor Controller
 
