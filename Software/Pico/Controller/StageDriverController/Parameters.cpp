@@ -54,12 +54,13 @@ int8_t Parameters::Config(ConfigType confType)
   int8_t err;
   int address = 0;
   int version;
+  bool usedFallback = false;
 
-  if (confType==CONFIG_LOAD_FROM_FLASH) {
+  if (confType == CONFIG_LOAD_FROM_FLASH) {
     // load the version number first and make sure it matches
     EEPROM.get(address, version);
-    if (version==VERSION) {
-      // load the rest of the parameters from flash
+
+    if (version == VERSION) {
       address += sizeof(version);
       EEPROM.get(address, hwParameters);
       address += sizeof(hwParameters);
@@ -68,17 +69,18 @@ int8_t Parameters::Config(ConfigType confType)
       EEPROM.get(address, remoteParamArr);
     } else {
       // version doesn't match
-      for (int mot=0; mot<MAXNUMMOTORS; mot++) 
-        hwParameters.motorType[mot] = MOTOR_NONE;
-      SetErrorMsg("Version mismatch in flash");
-      return ERR_Parameter;
+      hwParameters = HWParamStruct{};
+      confType = CONFIG_DEFAULT;
+      usedFallback = true;
     }
-  } else if (confType==CONFIG_DEFAULT) {
-    for (int mot=0; mot<MAXNUMMOTORS; mot++) {
-      for (int z=0; z<MOTORS_NUM_PARAMS; z++) 
+  }
+
+  if (confType == CONFIG_DEFAULT) {
+    for (int mot = 0; mot < MAXNUMMOTORS; mot++) {
+      for (int z = 0; z < MOTORS_NUM_PARAMS; z++)
         motorParamArr[mot][z] = defaultSafeMotorParams[z];
         // motorParamArr[mot][z] = defaultStepperMotorParams[z]; // for testing
-      for (int z=0; z<REMOTE_NUM_PARAMS; z++) 
+      for (int z = 0; z < REMOTE_NUM_PARAMS; z++)
         remoteParamArr[mot][z] = defaultRemoteParams[z];
     }
   }
@@ -93,6 +95,10 @@ int8_t Parameters::Config(ConfigType confType)
     return ERR_Parameter;
   }
 #endif // REMOTE_ENABLED
+
+  if (usedFallback)
+    SetErrorMsg("Invalid flash version; using defaults");
+
   return ERR_None; 
 }
 

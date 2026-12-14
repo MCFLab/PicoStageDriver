@@ -99,7 +99,7 @@
   static int32_t defaultRemoteParams[] = {
       0,      // "ENAB"; remote enabled
       1,      // "JDIR"; joystick direction
-      1000,   // "JMAX"; joystick max val
+      0,   // "JMAX"; joystick max val
       1,      // "EDIR"; encoder direction
-      10      // "ESTP"; encoder step size
+      0      // "ESTP"; encoder step size
   };
