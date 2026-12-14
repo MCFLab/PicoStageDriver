@@ -1,4 +1,9 @@
-# Assembly Instructions
+# Assembly Instructions (outdated "solderWire" version)
+
+**Note: This version describes the first controller version that connects the Pico
+controller board and the TMC boards with hand-soldered wires. This is a cheaper
+and quicker approach, but the newer version uses custom PCBs and is much easier
+to assemble!**  
 
 ## Motor controller
 
@@ -15,7 +20,7 @@
    sure the board fits on the spaces, but don’t’ mount them yet. Drill
    an extra hole for the GND to case connection later.
 
-   <img src="media/Controller Layout.jpg" />
+   <img src="media/solderWireVersion/Controller Layout.jpg" />
 
 1. Glue on some rubber pads on the bottom so the screws don’t scratch
    up whatever the box is standing on.
@@ -25,7 +30,7 @@
    for our layout for use with an automated tool (we used a waterjet),
    but a CNC mill, Dremel tool, or hand tools will work.
 
-   <img src="media/Controller Front and Back Panels.jpg" style="width:50%" />
+   <img src="media/solderWireVersion/Controller Front and Back Panels.jpg" style="width:50%" />
 
 1. Make sure the USB cutout lines up with the connector of the Pico
    when mounted on the spacers.
@@ -41,7 +46,7 @@
    the cable in the box. The other end of the cables goes in the screw
    connector of the TMC boards. Make sure the pinouts match!
 
-   <img src="media/Controller Motor layer.jpg" />
+   <img src="media/solderWireVersion/Controller Motor layer.jpg" />
 
 1. Mount the power jack (barrel connector), route the +V~M~ cable (we
    used a red 18 gauge wire) from the barrel to the switch (we used
@@ -66,13 +71,13 @@
 
 1. Mount the TMC boards on the spacers.
 
-   <img src="media/Controller TMC Layer Image.jpg" />
+   <img src="media/solderWireVersion/Controller TMC Layer Image.jpg" />
 
 ### Pico protoboard
 
 1. Here is the layout of the board:
 
-   <img src="media/Controller Pico Layout.jpg" style="width:60%"/>
+   <img src="media/solderWireVersion/Controller Pico Layout.jpg" style="width:60%"/>
 
 1. Solder two rows of 20-pin female headers for the Pico.
 
@@ -113,10 +118,10 @@
    <table>
        <tr>
            <td>
-             <img src="media/Controller TMC connector wiring.jpg" />
+             <img src="media/solderWireVersion/Controller TMC connector wiring.jpg" />
            </td>
            <td>
-             <img src="media/Controller TMC Connector.jpg" />
+             <img src="media/solderWireVersion/Controller TMC Connector.jpg" />
            </td>
        </tr>
    </table>
@@ -131,7 +136,7 @@
 1. Mount the jack. We screwed the Jack into a plastic adapter and glued
    the adapter to the back plate.
 
-   <img src="media/Controller RJ-45 mount.jpg" style="width:50%" />
+   <img src="media/solderWireVersion/Controller RJ-45 mount.jpg" style="width:50%" />
 
 1. For the Pico power LED, use a series resistor (\~1k) to limit the
    current. Use Dupont connectors on the Pico side.
@@ -145,7 +150,7 @@
    soldering tends to loosen the pins in the connector. Triple check
    the connections!
 
-   <img src="media/Controller Pico Wired.jpg" />
+   <img src="media/solderWireVersion/Controller Pico Wired.jpg" />
 
 1. If required (for larger motors) install a brake resistor (see TMC
    datasheet). **Careful**: At some point during software debugging of
@@ -155,9 +160,9 @@
    This should no longer occur, but we never ended up installing the
    brake resistors.
 
-   <img src="media/Controller Control layer.jpg" />
+   <img src="media/solderWireVersion/Controller Control layer.jpg" />
 
-   <img src="media/Controller box complete open.jpg" />
+   <img src="media/solderWireVersion/Controller box complete open.jpg" />
 
 Congratulations, you concluded the motor control assembly! We recommend
 operating the controller for a while without lid (see our comment on the
@@ -172,7 +177,7 @@ maybe where it can be reached through the USB cutout).
 
 1. Here is the layout of the board:
 
-   <img src="media/Remote Pico Layout.jpg"
+   <img src="media/solderWireVersion/Remote Pico Layout.jpg"
 alt="A screenshot of a computer AI-generated content may be incorrect." />
 
 1. Solder two rows of 20-pin female headers for the Pico.
@@ -209,13 +214,13 @@ alt="A screenshot of a computer AI-generated content may be incorrect." />
    3.3V pins. Also, the TX from the motor controller needs to go in the
    RX of the remote controller and vice versa.
 
-   <img src="media/Remote Pico Wired.jpg" />
+   <img src="media/solderWireVersion/Remote Pico Wired.jpg" />
 
 1. Mount the RJ-45 jack, the display, the joystick, the encoders, and
    the pot.
 
 1. 3D print the encoder knobs (or use other ones) and attach then to the encoders.
 
-   <img src="media/Remote Box Assembled.jpg">
+   <img src="media/solderWireVersion/Remote Box Assembled.jpg">
 
 Congratulations, you concluded the remote controller assembly! You can now attach it to the motor controller via a standard ethernet cable connected to the two RJ-45 jacks. You can connect the remote controller to a USB port for debugging, but that is optional. During normal operation it is powered from the motor controller (no extra configuration required).
