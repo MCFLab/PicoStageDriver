@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "Controller_V1_footprints") (type "KiCad") (uri "${KIPRJMOD}/Controller_V1_footprints.pretty") (options "") (descr ""))
+)

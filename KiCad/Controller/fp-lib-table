@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "StageDriver") (type "KiCad") (uri "${KIPRJMOD}/StageDriver.pretty") (options "") (descr ""))
+)
