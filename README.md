@@ -1,25 +1,49 @@
 # Welcome to the Pico Stage Driver Project
 
-The **Pico Stage Driver Project** is an open-source development of a low-cost, open-source controller design that drives several stepper motors and implements important safety features, such as monitoring of mechanical limit switches, stall detection, and protective software limits. If rotational encoders in the motors or linear encoders on the stages are available, the controller can monitor the stage position and correct it in a feedback loop. The stages can be controlled with serial commands via USB, or optionally from a remote control box that incorporates a joystick for real-time multi-axis speed control, rotary dials for fine axis positioning, and a display to indicate the stage positions. To ease adoption, we provide driver libraries in Python and C, a driver for the commonly used microscopy control software µManager, and an example graphical user interface for calibration and testing.
+The **Pico Stage Driver Project** is an open-source development of a low-cost,
+open-source controller design that drives several stepper motors and implements
+important safety features, such as monitoring of mechanical limit switches,
+stall detection, and protective software limits. If rotational encoders in the
+motors or linear encoders on the stages are available, the controller can
+monitor the stage position and correct it in a feedback loop. The stages can be
+controlled with serial commands via USB, or optionally from a remote control box
+that incorporates a joystick for real-time multi-axis speed control, rotary
+dials for fine axis positioning, and a display to indicate the stage positions.
+To ease adoption, we provide driver libraries in Python and C, a driver for the
+commonly used microscopy control software µManager, and an example graphical
+user interface for calibration and testing.
 
 ## Content
 
-A paper describing the design and implementation is published here:
+A preprint describing the design and implementation is published here:
 
-Mathias S. Fischer, David Grass, and Martin C. Fischer, "Modular multi-axis stepper motor driver with remote control for use in microscopy," [arXiv:2511.09456](https://doi.org/10.48550/arXiv.2511.09456) (2025).
+Mathias S. Fischer, David Grass, and Martin C. Fischer, "Modular multi-axis
+stepper motor driver with remote control for use in microscopy,"
+[arXiv:2511.09456](https://doi.org/10.48550/arXiv.2511.09456) (2025).
 
-Here we provide the [Bill of Materials](BOM.md), [Assembly Instructions](Assembly.md), and more detailed [Calibration Instructions](Calibration.md) than contained in the publication.
-
-The [Mechanical Drawings](MechanicalDrawings/README.md) and [Software](Software/README.md) are in their respective subdirectories.
+We have since updated our design, replacing the proto-boards and many of the
+hand-soldered connections in the controller and remote with custom printed
+circuit boards. This change required a few more haders and connectors, along
+with a somewhat larger controller enclosure, but makes assembly much easier.  
+Here we provide updated [Bill of Materials](BOM.md) and [Assembly
+Instructions](Assembly.md), as well as more detailed [Calibration
+Instructions](Calibration.md) than contained in the publication. The [Mechanical
+Drawings](MechanicalDrawings/README.md), [KiCad files](KiCad/README.md) and
+[Software](Software/README.md) are in their respective subdirectories.
+The previous versions of these files are still available and are marked as
+"solderWire".
 
 ## Contributing
 
-We welcome your contributions with [pull-requests](https://github.com/MCFLab/PicoStageDriver/pulls) and [issues suggesting further improvement](https://github.com/MCFLab/PicoStageDriver/issues)!
+We welcome your contributions with
+[pull-requests](https://github.com/MCFLab/PicoStageDriver/pulls) and [issues
+suggesting further
+improvement](https://github.com/MCFLab/PicoStageDriver/issues)!
 
 ## Licensing
 
-PicoStageDriver uses different licenses for its hardware designs, software,
-and third-party files.
+PicoStageDriver uses different licenses for its hardware designs, software, and
+third-party files.
 
 | Files | License |
 | --- | --- |
